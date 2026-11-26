@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d1b">
+<title>Coin Catcher — Arcade Game</title>
+<style>
+:root{--bg:#080d1b;--panel:#111a2e;--cyan:#54eaff;--gold:#ffd166;--muted:#9aa9c5}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% -15%,#1c3157 0,#080d1b 55%);color:#fff;font-family:Inter,system-ui,Arial,sans-serif}
+body{display:flex;justify-content:center;padding:14px}
+.app{width:min(100%,520px);display:flex;flex-direction:column;gap:12px}
+.brand{display:flex;align-items:center;justify-content:space-between;padding:4px 2px}
+.brand h1{font-size:clamp(20px,5vw,27px);margin:0;letter-spacing:1px;font-weight:900}
+.brand h1 span{color:var(--gold)}
+.badge{font-size:10px;letter-spacing:1.5px;color:var(--cyan);border:1px solid #54eaff55;padding:6px 9px;border-radius:20px}
+.ad-slot{min-height:64px;border:1px dashed #65718c66;border-radius:13px;background:#ffffff06;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:8px}
+.ad-label{font-size:10px;letter-spacing:1.3px;color:#73819e}
+.ad-slot ins,.ad-slot iframe{max-width:100%}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:linear-gradient(145deg,#17243b,#0e1729);border:1px solid #ffffff12;border-radius:13px;padding:10px;text-align:center;box-shadow:0 8px 22px #0003}
+.stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.2px;text-transform:uppercase}
+.stat strong{display:block;font-size:21px;margin-top:3px}
+.game-wrap{position:relative;border:1px solid #54eaff55;border-radius:20px;overflow:hidden;box-shadow:0 18px 50px #0008,0 0 28px #54eaff12;background:#091326}
+canvas{display:block;width:100%;height:auto;aspect-ratio:420/600;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#06101cbb;backdrop-filter:blur(7px);padding:22px;text-align:center}
+.overlay.hidden{display:none}
+.modal{width:100%;max-width:300px;background:linear-gradient(150deg,#1a2a45,#10192b);border:1px solid #ffffff24;border-radius:20px;padding:24px 18px;box-shadow:0 20px 55px #0008}
+.modal .emoji{font-size:42px}
+.modal h2{margin:8px 0;color:var(--gold);font-size:25px}
+.modal p{color:#b8c5dc;font-size:13px;line-height:1.55;margin:8px 0 18px}
+button{border:0;border-radius:12px;padding:12px 18px;font-weight:800;cursor:pointer;color:#08101c;background:linear-gradient(135deg,#ffe18b,#ffb82e);box-shadow:0 6px 18px #ffbd3b30}
+button:active{transform:scale(.97)}
+.controls{display:flex;gap:9px}
+.controls button{flex:1;background:#17243b;color:#eaf5ff;border:1px solid #ffffff1c;box-shadow:none;padding:11px}
+.controls button.primary{background:linear-gradient(135deg,#ffe18b,#ffb82e);color:#111}
+.help{color:#9baac3;font-size:12px;text-align:center;line-height:1.5;padding:0 8px}
+.footer{text-align:center;color:#63728f;font-size:10px;padding:2px}
+@media(min-width:600px){body{padding:22px}.app{gap:14px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="brand">
+    <h1>COIN <span>CATCHER</span></h1>
+    <div class="badge">ARCADE • 01</div>
+  </header>
+
+  <!-- ADSTERRA AD SLOT 1: Replace the placeholder below with your Adsterra banner code.
+       Keep the ad code inside this container. Do not place ads over game controls. -->
+  <section class="ad-slot" id="ad-slot-top">
+    <span class="ad-label">ADVERTISEMENT SPACE 1 — PASTE ADSTERRA CODE HERE</span>
+    <!-- PASTE ADSTERRA CODE 1 BELOW THIS LINE -->
+    <!-- PASTE ADSTERRA CODE 1 ABOVE THIS LINE -->
+  </section>
+
+  <section class="hud" aria-label="Game stats">
+    <div class="stat"><small>Score</small><strong id="score">0</strong></div>
+    <div class="stat"><small>Best</small><strong id="best">0</strong></div>
+    <div class="stat"><small>Lives</small><strong id="lives">❤️❤️❤️</strong></div>
+  </section>
+
+  <section class="game-wrap">
+    <canvas id="game" width="420" height="600" aria-label="Coin Catcher game area"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <div class="emoji" id="modalEmoji">🪙</div>
+        <h2 id="modalTitle">Coin Catcher</h2>
+        <p id="modalText">Move your basket to catch the gold coins. Avoid the bombs. How high can you score?</p>
+        <button id="startBtn">START GAME</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button id="leftBtn" aria-label="Move left">◀ LEFT</button>
+    <button id="pauseBtn">Ⅱ PAUSE</button>
+    <button id="rightBtn" aria-label="Move right">RIGHT ▶</button>
+  </div>
+  <p class="help">Mobile: drag your finger across the game. Desktop: use ← → or A / D keys.<br>Catch 🪙 coins • Avoid 💣 bombs • Missed coins cost a life.</p>
+
+  <!-- ADSTERRA AD SLOT 2: Replace the placeholder below with your Adsterra banner/native code.
+       Use a responsive ad format that fits this container. -->
+  <section class="ad-slot" id="ad-slot-bottom">
+    <span class="ad-label">ADVERTISEMENT SPACE 2 — PASTE ADSTERRA CODE HERE</span>
+    <!-- PASTE ADSTERRA CODE 2 BELOW THIS LINE -->
+    <!-- PASTE ADSTERRA CODE 2 ABOVE THIS LINE -->
+  </section>
+  <footer class="footer">COIN CATCHER • A simple browser arcade game</footer>
+</main>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const W = canvas.width, H = canvas.height;
+  let state = 'ready', score = 0, lives = 3, best = 0;
+  let items = [], particles = [], lastTime = 0, spawnTimer = 0, elapsed = 0;
+  let left = false, right = false, pointerActive = false;
+  const basket = {x: W/2, y: H-72, w: 94, h: 28, speed: 390};
+  try { best = Number(localStorage.getItem('coinCatcherBest') || 0); } catch(e) {}
+  $('best').textContent = best;
+
+  function roundedRect(x,y,w,h,r,fill,stroke) {
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+  }
+  function drawBackground() {
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#0d1b34'); g.addColorStop(1,'#07101e');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<42;i++){
+      const x=(i*97)%W, y=((i*151 + elapsed*12)%(H+20))-10;
+      ctx.fillStyle=`rgba(125,210,255,${0.12+(i%4)*0.06})`;
+      ctx.beginPath();ctx.arc(x,y,1+(i%3)*.45,0,Math.PI*2);ctx.fill();
+    }
+    ctx.strokeStyle='#4bdcf51a';ctx.lineWidth=1;
+    for(let y=70;y<H;y+=70){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  }
+  function drawCoin(o) {
+    ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.sin(o.spin)*.18);
+    ctx.shadowColor='#ffc83d';ctx.shadowBlur=18;
+    const g=ctx.createRadialGradient(-5,-7,2,0,0,18);
+    g.addColorStop(0,'#fff3a8');g.addColorStop(.5,'#ffc83d');g.addColorStop(1,'#d88916');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,o.r,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle='#fff1a5';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#8a4b08';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('$',0,1);
+    ctx.restore();
+  }
+  function drawBomb(o) {
+    ctx.save();ctx.translate(o.x,o.y);ctx.shadowColor='#ff4d65';ctx.shadowBlur=14;
+    const g=ctx.createRadialGradient(-5,-6,2,0,0,18);
+    g.addColorStop(0,'#77869d');g.addColorStop(1,'#1a263a');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,o.r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#aebbd0';ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;
+    ctx.strokeStyle='#ffbd62';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(7,-12);ctx.quadraticCurveTo(14,-24,22,-18);ctx.stroke();
+    ctx.fillStyle='#ff6478';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,1);
+    ctx.restore();
+  }
+  function drawBasket() {
+    ctx.save();ctx.translate(basket.x,basket.y);
+    ctx.shadowColor='#55eaff';ctx.shadowBlur=18;
+    const g=ctx.createLinearGradient(0,-15,0,25);g.addColorStop(0,'#70f1ff');g.addColorStop(1,'#147da8');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-basket.w/2,-13);ctx.lineTo(basket.w/2,-13);ctx.lineTo(basket.w/2-12,20);ctx.quadraticCurveTo(0,31,-basket.w/2+12,20);ctx.closePath();ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle='#c3fbff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-basket.w/2-5,-14);ctx.lineTo(basket.w/2+5,-14);ctx.stroke();
+    ctx.restore();
+  }
+  function draw() {
+    drawBackground();
+    items.forEach(o=>o.type==='coin'?drawCoin(o):drawBomb(o));
+    particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;});
+    drawBasket();
+    if(state==='paused'){
+      ctx.fillStyle='#06101c99';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#fff';ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillText('PAUSED',W/2,H/2);
+    }
+  }
+  function updateHud(){
+    $('score').textContent=score;
+    $('best').textContent=best;
+    $('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+  }
+  function spawn() {
+    const bombChance=Math.min(.34,.15+elapsed*.002);
+    const type=Math.random()<bombChance?'bomb':'coin';
+    items.push({type,x:25+Math.random()*(W-50),y:-25,r:type==='coin'?16:17,
+      vy:175+Math.min(220,elapsed*3)+Math.random()*55,spin:Math.random()*6});
+  }
+  function burst(x,y,color) {
+    for(let i=0;i<9;i++)particles.push({x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.7)*180,r:2+Math.random()*3,life:.55,max:.55,color});
+  }
+  function endGame(){
+    state='over';
+    if(score>best){best=score;try{localStorage.setItem('coinCatcherBest',best);}catch(e){}}
+    updateHud();
+    $('modalEmoji').textContent='🏆';$('modalTitle').textContent='Game Over';
+    $('modalText').textContent=`Your score: ${score}. Best score: ${best}. Try again and beat your record!`;
+    $('startBtn').textContent='PLAY AGAIN';$('overlay').classList.remove('hidden');
+    $('pauseBtn').textContent='Ⅱ PAUSE';
+  }
+  function start(){
+    score=0;lives=3;items=[];particles=[];elapsed=0;spawnTimer=0;basket.x=W/2;
+    state='playing';lastTime=performance.now();updateHud();$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ PAUSE';
+  }
+  function togglePause(){
+    if(state==='playing'){state='paused';$('pauseBtn').textContent='▶ RESUME';}
+    else if(state==='paused'){state='playing';lastTime=performance.now();$('pauseBtn').textContent='Ⅱ PAUSE';}
+  }
+  function loop(now){
+    const dt=Math.min((now-lastTime)/1000,.035);lastTime=now;
+    if(state==='playing'){
+      elapsed+=dt;
+      if(left)basket.x-=basket.speed*dt;
+      if(right)basket.x+=basket.speed*dt;
+      basket.x=Math.max(basket.w/2+8,Math.min(W-basket.w/2-8,basket.x));
+      spawnTimer+=dt;
+      const interval=Math.max(.38,.88-elapsed*.006);
+      if(spawnTimer>=interval){spawn();spawnTimer=0;}
+      for(let i=items.length-1;i>=0;i--){
+        const o=items[i];o.y+=o.vy*dt;o.spin+=dt*4;
+        const caught=o.y+o.r>basket.y-12 && o.y-o.r<basket.y+22 && o.x>basket.x-basket.w/2-8 && o.x<basket.x+basket.w/2+8;
+        if(caught){
+          if(o.type==='coin'){score+=10;burst(o.x,o.y,'#ffd166');}
+          else {lives--;burst(o.x,o.y,'#ff6478');}
+          items.splice(i,1);updateHud();
+          if(lives<=0){endGame();break;}
+        } else if(o.y-o.r>H){
+          if(o.type==='coin'){lives--;updateHud();if(lives<=0){endGame();break;}}
+          items.splice(i,1);
+        }
+      }
+      for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+    }
+    draw();requestAnimationFrame(loop);
+  }
+  function moveTo(clientX){
+    const rect=canvas.getBoundingClientRect();
+    basket.x=(clientX-rect.left)*(W/rect.width);
+    basket.x=Math.max(basket.w/2+8,Math.min(W-basket.w/2-8,basket.x));
+  }
+  canvas.addEventListener('pointerdown',e=>{pointerActive=true;canvas.setPointerCapture(e.pointerId);moveTo(e.clientX);});
+  canvas.addEventListener('pointermove',e=>{if(pointerActive)moveTo(e.clientX);});
+  canvas.addEventListener('pointerup',()=>pointerActive=false);
+  canvas.addEventListener('pointercancel',()=>pointerActive=false);
+  $('startBtn').addEventListener('click',start);
+  $('pauseBtn').addEventListener('click',togglePause);
+  function holdButton(id,dir){
+    const el=$(id),on=e=>{e.preventDefault();if(dir==='left')left=true;else right=true;},off=()=>{left=false;right=false;};
+    el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);
+  }
+  holdButton('leftBtn','left');holdButton('rightBtn','right');
+  window.addEventListener('keydown',e=>{
+    if(['ArrowLeft','a','A'].includes(e.key)){left=true;e.preventDefault();}
+    if(['ArrowRight','d','D'].includes(e.key)){right=true;e.preventDefault();}
+    if(e.key===' '){if(state==='ready'||state==='over')start();else togglePause();}
+  });
+  window.addEventListener('keyup',e=>{
+    if(['ArrowLeft','a','A'].includes(e.key))left=false;
+    if(['ArrowRight','d','D'].includes(e.key))right=false;
+  });
+  draw();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
